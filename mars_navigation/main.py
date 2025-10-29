@@ -1,75 +1,125 @@
+class MarsPlanet:
 
-
-class mars_planet:
-
-    def __init__(self, x, y):
-        self.max_x = x
+    def __init__(self, pos):
+        self.max_x = pos[0]
         self.min_x = 0
-        self.max_y = y
-        self.min_y = y
+        self.max_y = pos[1]
+        self.min_y = 0
         self.grid = []
+        self.initialise_grid()
 
-    def initialise_grid():
-        self.grid = [['-' for _ in range(y)] for _ in range(x)]
+    def initialise_grid(self):
+        self.grid = [[set() for _ in range(self.max_y + 1)] for _ in range(self.max_x + 1)]
 
-    def move_right(pos):
-
+    def move_right(self, pos):
         right_rotation_output = {
-        "N": "W",
-        "W": "S",
-        "S": "E",
-        "E": "N"
+            "N": "E", 
+            "E": "S",
+            "S": "W",
+            "W": "N"
         }
         return (pos[0], pos[1], right_rotation_output[pos[2]])
         
-    def move_left(pos):
-
+    def move_left(self, pos):
         left_rotation_output = {
-        "N": "E",
-        "W": "N",
-        "S": "W",
-        "E": "S"
+            "N": "W",
+            "W": "S",
+            "S": "E",
+            "E": "N"
         }
-        return (pos[0], pos[1], right_rotation_output[pos[2]])
+        return (pos[0], pos[1], left_rotation_output[pos[2]])
 
+    def move_forward(self, pos):
+        if self.check_if_pos_has_scent(pos):
+            return pos, False
 
-    def move_forward(pos):
-        
-        temp_pos = pos
+        temp_pos = list(pos) 
 
-        if pos[2] == "N":
-            temp_pos[1] = temp_pos[1] + 1
+        direction = temp_pos[2]
 
-        elif pos[2] == "S":
-            temp_pos = temp_pos[1] - 1
-        
-        elif pos[2] == "W":
-            temp_pos = temp_pos[0] + 1
-        
-        elif pos[2] == "E":
-            temp_pos = temp_pos[0] - 1
+        if direction == "N":
+            temp_pos[1] += 1
+        elif direction == "S":
+            temp_pos[1] -= 1
+        elif direction == "E":
+            temp_pos[0] += 1
+        elif direction == "W":
+            temp_pos[0] -= 1
 
-        return temp_pos
+        if self.check_if_pos_off_grid(temp_pos):
+            self.mark_pos_with_scent(pos)
+            return pos, True
 
-    def  check_if_pos_off_grid(pos):
+        return tuple(temp_pos), False
 
-        if (pos[0] > self.max_x and pos[0] < self.min_x):
+    def check_if_pos_off_grid(self, pos):
+        if pos[0] > self.max_x or pos[0] < self.min_x:
             return True
         
-        if(pos[1] > self.max_y and pos[1] < self.min_y):
-            return True
-        
-        return False
-
-    def check_if_pos_has_scent(pos):
-
-        if self.grid[pos[0]][pos[1]] == "*":
+        if pos[1] > self.max_y or pos[1] < self.min_y:
             return True
         
         return False
 
-    def mark_pos_with_scent(pos):
-        self.grid[pos[0]][pos[1]] = "*"
+    def check_if_pos_has_scent(self, pos):
+        x, y, direction = pos[0], pos[1], pos[2]
+        if 0 <= x <= self.max_x and 0 <= y <= self.max_y:
+            return direction in self.grid[x][y]
+        return False
+
+    def mark_pos_with_scent(self, pos):
+        x, y, direction = pos[0], pos[1], pos[2]
+        if 0 <= x <= self.max_x and 0 <= y <= self.max_y:
+            self.grid[x][y].add(direction)
+
+def read_input_file(filename):
+    with open(filename, 'r') as file:
+        lines = [line.strip() for line in file if line.strip()]
+
+    x, y = map(int, lines[0].split())
+    grid_size = (x, y)
+
+    robots = []
+    for i in range(1, len(lines), 2):
+        pos_line = lines[i]
+        cmd_line = lines[i + 1]
+
+        x_pos, y_pos, orientation = pos_line.split()
+        robots.append({
+            "start": (int(x_pos), int(y_pos), orientation),
+            "commands": list(cmd_line)
+        })
+
+    return grid_size, robots
+
+
+if __name__ == "__main__":
+    grid_size, robots = read_input_file("../sample_input.txt")
+    mars_planet = MarsPlanet(grid_size)
+    print("Grid Size:", grid_size)
+    
+    for r in robots:
+        isLost = False 
+        
+        for command in r["commands"]:
+            if command == 'R':
+                r["start"] = mars_planet.move_right(r["start"])
+            
+            elif command == 'F':
+                r["start"], isLost = mars_planet.move_forward(r["start"])
+            
+            elif command == 'L':
+                r["start"] = mars_planet.move_left(r["start"])
+            
+            if isLost:
+                break
+        
+        print(f"{r['start'][0]} {r['start'][1]} {r['start'][2]} {'LOST' if isLost else ''}".strip())
+
+
+
+
+
 
 
 
